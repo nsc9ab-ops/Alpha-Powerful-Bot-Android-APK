@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d14">
+<title>LUXTIME</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div><div class="brand">LUX<span>TIME</span></div><small>TIME, REIMAGINED</small></div>
+  <div class="live"><i></i> LIVE</div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="eyebrow">THE SIGNATURE COLLECTION</div>
+    <h1>Time is a<br><em>statement.</em></h1>
+    <p>Explore precision-inspired watch experiences.</p>
+  </section>
+
+  <section class="watch-stage">
+    <div class="watch-meta"><span id="watchType">AUREL • AUTOMATIC</span><span>01 / 05</span></div>
+    <div class="watch" id="watch">
+      <div class="strap top"></div><div class="strap bottom"></div>
+      <div class="bezel">
+        <div class="dial" id="dial">
+          <div class="fish fish-one">🐠</div><div class="fish fish-two">🐟</div>
+          <div class="dial-label" id="dialLabel">LUXTIME</div>
+          <div class="sub-label" id="subLabel">AUTOMATIC • 100M</div>
+          <div class="hands"><div class="hand hour" id="hourHand"></div><div class="hand minute" id="minuteHand"></div><div class="hand second" id="secondHand"></div><div class="pin"></div></div>
+          <div class="digital" id="digital"></div>
+        </div>
+      </div>
+    </div>
+    <div class="time-row"><div id="bigTime">00:00:00</div><span id="dateText">MON, JAN 01</span></div>
+    <div class="watch-name" id="watchName">AUREL NOIR</div>
+    <div class="watch-desc" id="watchDesc">A refined mechanical silhouette with a deep obsidian dial.</div>
+    <div class="dots" id="dots"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><small>CURATED FOR YOU</small><h2>Watch gallery</h2></div><span class="pill">05 DESIGNS</span></div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="section assistant">
+    <div class="section-head"><div><small>YOUR PERSONAL TIMEKEEPER</small><h2>Smart assistant</h2></div><span class="orb">✦</span></div>
+    <div class="assistant-card">
+      <div class="assistant-title"><div class="avatar">L</div><div><b>LUX Assistant</b><small>Voice • reminders • simulated calls</small></div><span class="online">READY</span></div>
+      <p id="assistantMessage">Good day. Set a reminder and I'll call you from inside LUXTIME.</p>
+      <div class="voice-actions">
+        <button class="primary" onclick="startVoice()">🎙 Speak to LUX</button>
+        <button class="secondary" onclick="sayHello()">Test voice</button>
+      </div>
+      <div class="heard" id="heard">Voice recognition result will appear here.</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><small>NEVER MISS A MOMENT</small><h2>Wake-up call</h2></div></div>
+    <div class="alarm-card">
+      <label for="alarmTime">Reminder time</label>
+      <input type="time" id="alarmTime" value="06:30">
+      <label for="alarmLabel">Reminder message</label>
+      <input type="text" id="alarmLabel" value="Your morning wake-up call" maxlength="70">
+      <button class="primary full" onclick="setAlarm()">Set simulated call reminder</button>
+      <small class="note">Your phone will show a LUXTIME reminder notification. Tap it to answer the simulated call. No SIM or phone network is used.</small>
+    </div>
+  </section>
+
+  <footer><div class="brand">LUX<span>TIME</span></div><small>AN EXPERIMENT IN TIME & DESIGN</small></footer>
+</main>
+<script src="app.js"></script>
+</body></html>

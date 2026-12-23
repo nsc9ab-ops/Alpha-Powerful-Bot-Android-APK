@@ -1,0 +1,12 @@
+Alpha Powerful Bot EA install steps
+
+This EA is configured for MT5 Strategy Tester and broker demo accounts. Real-account initialization is blocked.
+
+1. In MetaTrader 5, choose File > Open Data Folder.
+2. Copy MQL5/Experts/Alpha_Powerful_Bot.mq5 from this package into the terminal's MQL5/Experts folder.
+3. Open MetaEditor, open the file, and compile it. The compiled .ex5 is created in that Experts folder.
+4. For a historical backtest, open Strategy Tester, select Alpha_Powerful_Bot, the broker's exact gold symbol, timeframe, dates, and real tick modelling where available.
+5. For forward testing, log in to a broker demo account, enable Algo Trading, and attach the EA to a chart. The EA auto-searches for common XAUUSD/GOLD symbol variants; set InpTradeSymbol if needed.
+6. For the phone stop control, run the laptop dashboard, paste its printed access key into InpMonitorKey, and allow http://127.0.0.1:8765 under Tools > Options > Expert Advisors > Allow WebRequest for listed URL. The phone's authenticated STOP NEW ENTRIES button pauses future entries; the EA continues its configured exit and risk management for positions already open.
+
+The EA source is not compiled in this package. MetaEditor is required to build the .ex5 file.

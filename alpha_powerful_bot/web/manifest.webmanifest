@@ -1,0 +1,15 @@
+{
+  "name": "Alpha Powerful Bot",
+  "short_name": "Alpha Bot",
+  "description": "Alpha Powerful Bot MT5 demo monitor and research dashboard",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080c16",
+  "theme_color": "#080c16",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "/icons/alpha-powerful-bot.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

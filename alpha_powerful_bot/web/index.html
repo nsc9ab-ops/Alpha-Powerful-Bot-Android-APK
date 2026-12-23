@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080c16">
+  <meta name="description" content="Alpha Powerful Bot — MT5 demo monitor and local trading research dashboard">
+  <link rel="icon" type="image/svg+xml" href="/icons/alpha-powerful-bot.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+  <title>Alpha Powerful Bot</title>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <img class="brand-mark" src="/icons/alpha-powerful-bot.svg" alt="Alpha Powerful Bot">
+      <div class="rail-line"></div>
+      <div class="rail-item active">◈</div>
+      <div class="rail-item">⌁</div>
+      <div class="rail-item">◷</div>
+      <div class="rail-bottom">PB</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="brand">
+          <div class="eyebrow">ALPHA / RESEARCH TERMINAL</div>
+          <h1>Alpha <span>Powerful Bot</span></h1>
+        </div>
+        <div class="top-actions">
+          <div class="live-badge"><i></i><span id="connection-label">MT5 · MONITOR</span></div>
+          <button class="icon-button desktop-control" id="refresh-button" aria-label="Refresh dashboard data" title="Refresh dashboard data">↻</button>
+          <button class="icon-button desktop-control" id="minimize-button" aria-label="Minimize dashboard" title="Minimize dashboard">−</button>
+          <button class="icon-button desktop-control" id="expand-button" aria-label="Expand dashboard" title="Expand dashboard">⛶</button>
+          <button class="install-button" id="install-button" hidden>Install app</button>
+          <button class="icon-button" id="key-button" aria-label="Change access key" title="Access key">⌘</button>
+        </div>
+      </header>
+
+      <section class="hero-row">
+        <div>
+          <div class="eyebrow">SYSTEM OVERVIEW <span class="muted">/ 01</span></div>
+          <h2>Market intelligence<span class="period">.</span></h2>
+          <p class="subhead" id="system-subhead">MT5 demo account monitor · orders are handled by the MetaTrader terminal</p>
+        </div>
+        <div class="mode-chip"><span class="pulse"></span><div><b id="mode-label">AWAITING DATA</b><small id="time-label">IMPORT OHLC HISTORY TO BEGIN</small></div></div>
+      </section>
+
+      <section class="metric-grid" aria-label="Simulation summary">
+        <article class="metric-card"><div class="metric-label" id="equity-label">PAPER EQUITY <span>USD*</span></div><div class="metric-value" id="equity">$10,000.00</div><div class="metric-foot" id="equity-foot">SIMULATION STARTING BALANCE</div></article>
+        <article class="metric-card"><div class="metric-label" id="pnl-label">NET SIMULATED P&amp;L</div><div class="metric-value" id="pnl">$0.00</div><div class="metric-foot" id="return">0.00% RETURN</div></article>
+        <article class="metric-card"><div class="metric-label" id="drawdown-label">MAX DRAWDOWN</div><div class="metric-value" id="drawdown">0.00%</div><div class="metric-foot" id="drawdown-foot">CLOSED-TRADE EQUITY CURVE</div></article>
+        <article class="metric-card"><div class="metric-label" id="trades-label">PAPER TRADES</div><div class="metric-value" id="trade-count">0</div><div class="metric-foot" id="winrate">0.0% WIN RATE</div></article>
+      </section>
+
+      <section class="grid-main">
+        <article class="panel chart-panel">
+          <div class="panel-head"><div><div class="eyebrow">PRICE ACTION</div><h3>Market trace</h3></div><div class="chart-key"><span><i class="key-price"></i> CLOSE</span><span><i class="key-equity"></i> PAPER EQUITY</span></div></div>
+          <div class="chart-wrap"><canvas id="chart" aria-label="Price and paper equity chart"></canvas><div class="chart-empty" id="chart-empty"><div class="empty-symbol">⌁</div><b>Awaiting historical data</b><span>Load the synthetic preview or import a CSV.</span></div></div>
+          <div class="chart-footer"><span id="range-label">NO DATA WINDOW</span><span>LINES USE SEPARATE SCALES · SIMULATED</span></div>
+        </article>
+
+        <article class="panel signal-panel">
+          <div class="panel-head"><div><div class="eyebrow">ENSEMBLE OUTPUT</div><h3>Current signal</h3></div><span class="signal-dot" id="signal-dot"></span></div>
+          <div class="signal-gauge"><div class="gauge-ring" id="gauge-ring"><div class="gauge-inner"><span id="confidence">—</span><small>CONF.</small></div></div><div class="signal-copy"><div class="signal-direction" id="direction">WAITING</div><div class="signal-price" id="price">Import data</div><div class="signal-sub">NO ORDERS ARE SENT</div></div></div>
+          <div class="factor-list">
+            <div class="factor"><span>Trend alignment</span><div class="factor-track"><i id="trend-bar"></i></div><b id="trend-value">—</b></div>
+            <div class="factor"><span>Range breakout</span><div class="factor-track"><i id="breakout-bar"></i></div><b id="breakout-value">—</b></div>
+            <div class="factor"><span>Mean reversion</span><div class="factor-track"><i id="reversion-bar"></i></div><b id="reversion-value">—</b></div>
+          </div>
+          <div class="signal-note"><span>i</span><p id="signal-note-text">Weighted technical rules only. The score is not an AI prediction or a promise of future results.</p></div>
+        </article>
+      </section>
+
+      <section class="bottom-grid">
+        <article class="panel trades-panel">
+          <div class="panel-head"><div><div class="eyebrow">SIMULATED LEDGER</div><h3>Recent trades</h3></div><span class="table-count" id="table-count">0 RECORDS</span></div>
+          <div class="table-scroll"><table><thead><tr><th>DIRECTION</th><th>ENTRY → EXIT</th><th>OPENED</th><th>EXIT RULE</th><th class="right">P&amp;L</th></tr></thead><tbody id="trade-rows"><tr><td colspan="5" class="no-trades">No simulation records yet.</td></tr></tbody></table></div>
+        </article>
+        <article class="panel data-panel">
+          <div class="panel-head"><div><div class="eyebrow">RESEARCH CONTROLS</div><h3>Bot selector</h3></div><span class="offline-tag">OFFLINE</span></div>
+          <div class="profile-grid" id="profile-grid" aria-label="Select research bot"></div>
+          <div class="selected-profile" id="selected-profile">Research profiles are heuristics; original EA strategies are not merged.</div>
+          <div class="data-state"><span class="state-icon">↧</span><div><b id="data-title">Historical OHLC only</b><small id="data-detail">CSV stays in memory for this session.</small></div></div>
+          <div class="activity-line"><span class="activity-dot"></span><span id="activity-text">Waiting for a data feed</span><time id="activity-time">—</time></div>
+          <label class="upload-button" for="csv-file"><span>＋</span> Import OHLC CSV</label>
+          <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+          <button class="demo-button" id="demo-button">Load synthetic demo candles <span>↗</span></button>
+          <button class="demo-button generator-button" id="generate-button">Generate fresh research data <span>✦</span></button>
+          <button class="reset-button" id="reset-button">Clear session data</button>
+          <div class="format-note"><b>CSV format</b><code>time,open,high,low,close,volume</code><span>ISO timestamps · oldest row first · 35+ bars</span></div>
+        </article>
+      </section>
+
+      <footer><div><img class="footer-mark" src="/icons/alpha-powerful-bot.svg" alt=""> ALPHA POWERFUL BOT <span class="muted">· MT5 DEMO MONITOR</span></div><div class="footer-right">DEMO TELEMETRY · PHONE VIEW IS MONITOR ONLY</div></footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <div class="key-overlay" id="key-overlay" hidden>
+    <form class="key-card" id="key-form">
+      <img class="brand-mark small" src="/icons/alpha-powerful-bot.svg" alt="Alpha Powerful Bot"><div class="eyebrow">PRIVATE LOCAL SESSION</div>
+      <h2>Connect to dashboard</h2><p>Paste the access key printed in the server terminal. The app does not send it outside this computer or local network.</p>
+      <label for="access-key">ACCESS KEY</label><input id="access-key" autocomplete="off" spellcheck="false" placeholder="Paste server key" required>
+      <button class="upload-button" type="submit">Open research terminal <span>→</span></button>
+      <small>Never share this key. Use only a trusted private Wi-Fi network for phone access.</small>
+    </form>
+  </div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
