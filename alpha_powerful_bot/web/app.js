@@ -155,7 +155,9 @@
     const confidence = ready ? Math.round(signal.confidence || 0) : 0;
     $('confidence').textContent = ready ? `${confidence}%` : '—';
     $('gauge-ring').style.background = `conic-gradient(${signal.direction === 'SELL' ? 'var(--red)' : 'var(--cyan)'} ${confidence * 3.6}deg,#273447 ${confidence * 3.6}deg 360deg)`;
+    $('research-factors').hidden = mt5;
     factor('trend', signal.trend); factor('breakout', signal.breakout); factor('reversion', signal.reversion);
+    factor('smc', signal.smc); factor('supply-demand', signal.supply_demand);
     $('range-label').textContent = ready ? (mt5 ? `EA TELEMETRY · ${data.bars} UPDATES` : `${String(data.from).slice(0, 10)} — ${String(data.to).slice(0, 10)} · ${data.bars} BARS`) : 'NO DATA WINDOW';
     $('activity-text').textContent = data.activity?.last_event || (ready ? 'Simulation complete.' : 'Waiting for a data feed');
     $('activity-time').textContent = ready ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';

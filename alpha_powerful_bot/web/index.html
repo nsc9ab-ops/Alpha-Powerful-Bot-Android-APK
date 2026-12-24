@@ -63,10 +63,12 @@
         <article class="panel signal-panel">
           <div class="panel-head"><div><div class="eyebrow">ENSEMBLE OUTPUT</div><h3>Current signal</h3></div><span class="signal-dot" id="signal-dot"></span></div>
           <div class="signal-gauge"><div class="gauge-ring" id="gauge-ring"><div class="gauge-inner"><span id="confidence">—</span><small>CONF.</small></div></div><div class="signal-copy"><div class="signal-direction" id="direction">WAITING</div><div class="signal-price" id="price">Import data</div><div class="signal-sub">NO ORDERS ARE SENT</div></div></div>
-          <div class="factor-list">
+          <div class="factor-list" id="research-factors">
             <div class="factor"><span>Trend alignment</span><div class="factor-track"><i id="trend-bar"></i></div><b id="trend-value">—</b></div>
             <div class="factor"><span>Range breakout</span><div class="factor-track"><i id="breakout-bar"></i></div><b id="breakout-value">—</b></div>
             <div class="factor"><span>Mean reversion</span><div class="factor-track"><i id="reversion-bar"></i></div><b id="reversion-value">—</b></div>
+            <div class="factor"><span>SMC structure / sweep</span><div class="factor-track"><i id="smc-bar"></i></div><b id="smc-value">—</b></div>
+            <div class="factor"><span>Supply / demand retest</span><div class="factor-track"><i id="supply-demand-bar"></i></div><b id="supply-demand-value">—</b></div>
           </div>
           <div class="signal-note"><span>i</span><p id="signal-note-text">Weighted technical rules only. The score is not an AI prediction or a promise of future results.</p></div>
         </article>

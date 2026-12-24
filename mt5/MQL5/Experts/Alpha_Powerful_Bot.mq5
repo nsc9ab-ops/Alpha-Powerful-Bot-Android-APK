@@ -5,7 +5,7 @@
 #property strict
 #property copyright "Copyright 2026, n30dyn4m1c; Alpha Powerful Bot integration"
 #property link      ""
-#property version   "1.00"
+#property version   "1.10"
 #property description "N30 Gold Reversion TickRobust - closed-bar mean reversion built to survive Every Tick modelling"
 #property description "Research EA: Strategy Tester and MT5 demo accounts only. Real accounts are blocked."
 
@@ -199,6 +199,10 @@ int OnInit() {
    TradeSymbol = ResolveTradeSymbol();
    if(TradeSymbol == "") {
       Print("No XAUUSD/GOLD-like broker symbol found. Set InpTradeSymbol to the exact Market Watch symbol.");
+      return(INIT_FAILED);
+   }
+   if(_Period != PERIOD_M1) {
+      Print("Alpha Powerful Bot requires an M1 chart.");
       return(INIT_FAILED);
    }
    if(!SymbolSelect(TradeSymbol, true)) {
@@ -457,13 +461,18 @@ double NormalizeLot(double lot) {
    double maxLot  = SymbolInfoDouble(TradeSymbol, SYMBOL_VOLUME_MAX);
    double stepLot = SymbolInfoDouble(TradeSymbol, SYMBOL_VOLUME_STEP);
 
-   lot = MathMax(minLot, lot);
+   if(stepLot <= 0.0 || minLot <= 0.0 || maxLot < minLot || lot < minLot)
+      return 0.0;  // Do not round a below-minimum risk size upward.
+
    lot = MathMin(maxLot, lot);
-   lot = MathFloor(lot / stepLot) * stepLot;
-
-   int digits = (int)MathRound(-MathLog10(stepLot + 1e-10));
-   if(digits < 0) digits = 0;
-
+   lot = MathFloor((lot + 1e-12) / stepLot) * stepLot;
+   int digits = 0;
+   double scaledStep = stepLot;
+   while(digits < 8 && MathAbs(scaledStep - MathRound(scaledStep)) > 1e-8) {
+      scaledStep *= 10.0;
+      digits++;
+   }
+   if(lot + 1e-12 < minLot) return 0.0;
    return NormalizeDouble(lot, digits);
 }
 
@@ -524,7 +533,7 @@ bool IsAlignedWithH1Trend(bool isBuy) {
 
    double h1ma[1];
    // Closed H1 bar (shift 1): the value never repaints, so backtest and live agree
-   if(CopyBuffer(handleMA_H1, 0, 1, 1, h1ma) < 1) return true;  // fail open
+   if(CopyBuffer(handleMA_H1, 0, 1, 1, h1ma) < 1) return false; // missing trend data blocks entry
 
    double bid = SymbolInfoDouble(TradeSymbol, SYMBOL_BID);
    if(isBuy) return bid > h1ma[0];
@@ -740,7 +749,7 @@ void TryEnterOnBar() {
    // ADX regime: mean reversion only in ranging markets (closed bar value)
    if(InpADXMax > 0 && handleADX != INVALID_HANDLE) {
       double adx1[1];
-      if(CopyBuffer(handleADX, 0, 1, 1, adx1) >= 1 && adx1[0] > InpADXMax) { monitorAction = "Skipped: ADX trend too strong"; return; }
+      if(CopyBuffer(handleADX, 0, 1, 1, adx1) < 1 || adx1[0] > InpADXMax) { monitorAction = "Skipped: ADX data unavailable or trend too strong"; return; }
    }
 
    // Volatility regime: skip spike bars and dead markets
@@ -821,6 +830,11 @@ void ExecuteTrade(ENUM_ORDER_TYPE type, double price, double meanPrice, double a
       return;
    }
    double lot = NormalizeLot(rawLot);
+   if(lot <= 0.0) {
+      Print("Volume step leaves no safe broker lot for the configured risk; trade skipped.");
+      monitorAction = "Skipped: no broker lot fits risk limit";
+      return;
+   }
 
    double marginRequired;
    if(!OrderCalcMargin(type, TradeSymbol, lot, price, marginRequired)) {
