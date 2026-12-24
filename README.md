@@ -1,6 +1,6 @@
 # Alpha Powerful Bot
 
-This repository contains an Android LUXTIME watch studio and offline arcade, a local historical research dashboard, and an MT5 Expert Advisor restricted to offline Strategy Tester use.
+This repository contains the Scott Horology Android watch vault, a local historical research dashboard, and an MT5 Expert Advisor restricted to offline Strategy Tester use.
 
 ## Build the Android APK
 
@@ -10,9 +10,9 @@ The repository does not store a compiled APK in source control. GitHub Actions b
 2. Choose **Run workflow**.
 3. Open the completed run and download the `Alpha-Powerful-Bot-Android-APK` artifact. Extract the ZIP to get `app-debug.apk`.
 
-The app can be built locally with Android Studio by opening this repository and building the `app` debug variant. The active Android source is under `app/`; the earlier LUXTIME source snapshot is kept in `watch_source/`.
+The app can be built locally with Android Studio by opening this repository and building the `app` debug variant. The active Android source is under `app/`.
 
-The phone opens a full-screen LUXTIME watch studio. It includes live local time and date, four independent Rolex-inspired face themes, the 20 user-supplied futuristic concept images, a drag-to-tilt 3D-style view, lume, GMT, chronograph, and local phone reminders. The bundled target arcade runs offline. The same watch studio and offline game are linked from the EA dashboard. See [`Docs/LUXTIME_WATCH_AND_ARCADE.md`](Docs/LUXTIME_WATCH_AND_ARCADE.md) for details.
+The phone opens the full-screen Scott Horology dual timepiece vault: APEX CHRONO-V12 and AETHER TOURBILLON, with live local and UTC time, themes, a drag-to-tilt 3D-style view, lume, chronograph, winding reserve, local sound effects, and an EA dashboard link. The watch runs offline from bundled files. V12 speed, gear, and RPM are simulated watch animations, not vehicle or EA telemetry. The same vault is linked from the dashboard. See [`Docs/SCOTT_HOROLOGY_DUAL_TIMEPIECE_VAULT.md`](Docs/SCOTT_HOROLOGY_DUAL_TIMEPIECE_VAULT.md) for details.
 
 ## Connect the phone to the dashboard
 
@@ -22,7 +22,7 @@ On the computer, start the local research dashboard with:
 python3 alpha_powerful_bot/app.py --lan
 ```
 
-It prints a dashboard address and access key. Keep the computer and phone on the same trusted Wi-Fi network and enter the computer's address in the Android app. The phone can display the local dashboard, watch studio, and arcade; it does not send trade or EA control commands. The desktop dashboard is for local research, historical data, and simulation. Do not connect it or the EA to a broker account or expose its HTTP port to the public internet.
+It prints a dashboard address and access key. Keep the computer and phone on the same trusted Wi-Fi network and enter the computer's address in the Android app. The phone can display the local dashboard and watch vault; it does not send trade or EA control commands. The desktop dashboard is for local research, historical data, and simulation. Do not connect it or the EA to a broker account or expose its HTTP port to the public internet.
 
 ## Install and run the MT5 Expert Advisor
 

@@ -17,4 +17,4 @@ The source has not been compiled or validated with MetaEditor in this environmen
 
 ## Local dashboard and phone companion
 
-Start the historical research dashboard with `python3 alpha_powerful_bot/app.py --lan`. Enter its printed address in the Android app while both devices are on the same trusted Wi-Fi network. The dashboard is for local historical data and simulation; the phone adds the watch studio and offline arcade. It has no broker telemetry or EA control route. Do not expose the dashboard to the public internet.
+Start the historical research dashboard with `python3 alpha_powerful_bot/app.py --lan`. Enter its printed address in the Android app while both devices are on the same trusted Wi-Fi network. The dashboard is for local historical data and simulation; the phone adds the offline Scott Horology watch vault. It has no broker telemetry or EA control route. Do not expose the dashboard to the public internet.

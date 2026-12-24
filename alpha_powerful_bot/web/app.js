@@ -276,11 +276,10 @@
     $('lux-hour-hand').style.transform = `translateX(-50%) rotate(${(hour % 12) * 30 + minute * .5}deg)`;
     $('lux-minute-hand').style.transform = `translateX(-50%) rotate(${minute * 6 + second * .1}deg)`;
     $('lux-second-hand').style.transform = `translateX(-50%) rotate(${second * 6}deg)`;
-    $('lux-active-design').textContent = localStorage.getItem('lux-watch-name') || 'AUREL NOIR';
+    $('lux-active-design').textContent = 'APEX CHRONO-V12 · AETHER TOURBILLON';
   }
   $('open-watch-studio').addEventListener('click', () => { location.href = '/luxtime/index.html'; });
-  $('open-watch-full').addEventListener('click', () => { location.href = '/luxtime/index.html#fullscreen'; });
-  $('open-offline-arcade').addEventListener('click', () => { location.href = '/luxtime/index.html#arcade'; });
+  $('open-watch-full').addEventListener('click', () => { location.href = '/luxtime/index.html'; });
   tickLuxPanel();
   window.setInterval(tickLuxPanel, 250);
   applyMinimized();

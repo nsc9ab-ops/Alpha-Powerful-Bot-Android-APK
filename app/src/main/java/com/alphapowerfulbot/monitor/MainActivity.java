@@ -160,7 +160,7 @@ public final class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView view, String url) {
                 if (url != null && url.startsWith("file:///android_asset/"))
-                    status.setText("LUXTIME watch face · laptop controls are available above.");
+                    status.setText("SCOTT HOROLOGY dual watch vault · dashboard controls are above.");
                 else status.setText("Connected to " + allowedHost + " · enter the dashboard access key");
             }
             @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest request,
@@ -174,7 +174,7 @@ public final class MainActivity extends Activity {
         webParams.topMargin = dp(8);
         root.addView(webView, webParams);
 
-        TextView footer = label("LOCAL DASHBOARD · WATCH AND ARCADE · NO BROKER ORDER ROUTING", 9, MUTED, false);
+        TextView footer = label("LOCAL EA DASHBOARD · TIMEPIECE VAULT · NO BROKER ORDERS", 9, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, dp(8), 0, dp(2));
         root.addView(footer);
@@ -215,7 +215,7 @@ public final class MainActivity extends Activity {
 
     private void showWatch() {
         allowedHost = "";
-        status.setText("LUXTIME watch and offline arcade ready.");
+        status.setText("SCOTT HOROLOGY dual watch vault ready.");
         webView.addJavascriptInterface(new LuxBridge(), "Lux");
         webView.loadUrl("file:///android_asset/luxtime/index.html");
         setAppImmersive(true);
@@ -252,9 +252,6 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void speak(String message) {
             runOnUiThread(() -> { if (speech != null) speech.speak(message == null ? "" : message.substring(0, Math.min(message.length(), 350)), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "lux-voice"); });
-        }
-        @JavascriptInterface public int scoreForHit(int streak, int wave) {
-            return NativeGame.scoreForHit(streak, wave);
         }
         @JavascriptInterface public void scheduleReminder(int hour, int minute, String message) {
             Calendar now = Calendar.getInstance();
