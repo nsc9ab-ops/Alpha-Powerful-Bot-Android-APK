@@ -179,7 +179,7 @@ public final class MainActivity extends Activity {
         }
         if (uri.getPort() == -1) {
             Uri.Builder builder = uri.buildUpon().clearQuery().fragment(null).path("");
-            value = builder.port(8765).build().toString();
+            value = builder.encodedAuthority(uri.getEncodedAuthority() + ":8765").build().toString();
             value = value.replaceAll("/$", "");
         }
         uri = Uri.parse(value);
@@ -239,7 +239,10 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, "Enter a valid laptop address.", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (base.getPort() == -1) base = base.buildUpon().path("").encodedPath("").port(8765).build();
+        if (base.getPort() == -1) {
+            base = base.buildUpon().path("").encodedPath("")
+                .encodedAuthority(base.getEncodedAuthority() + ":8765").build();
+        }
         final String endpoint = base.buildUpon().path("/api/ea-stop").build().toString();
         final String access = token;
         status.setText("Sending authenticated stop request to laptop…");
