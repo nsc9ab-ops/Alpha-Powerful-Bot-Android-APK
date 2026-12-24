@@ -7,7 +7,7 @@
 #property link      ""
 #property version   "1.10"
 #property description "N30 Gold Reversion TickRobust - closed-bar mean reversion built to survive Every Tick modelling"
-#property description "Research EA: Strategy Tester and MT5 demo accounts only. Real accounts are blocked."
+#property description "Research EA: offline MT5 Strategy Tester only. Broker-connected terminals are blocked."
 
 //+------------------------------------------------------------------+
 //| WHY THIS EA EXISTS                                               |
@@ -41,7 +41,7 @@
 //+------------------------------------------------------------------+
 
 //--- Inputs: Strategy
-input string   InpTradeSymbol    = "";       // Optional exact broker symbol; blank auto-detects XAUUSD/GOLD suffixes
+input string   InpTradeSymbol    = "";       // Optional exact tester symbol; blank auto-detects XAUUSD/GOLD suffixes
 string         TradeSymbol;
 input double   InpEntryZ         = 2.2;      // Z-Score entry threshold (closed bar)
 input bool     InpRequireTurn    = true;     // Require momentum turn bar before entry (no knife-catching)
@@ -73,8 +73,8 @@ input double   InpMaxATRRatio    = 2.0;      // Skip if ATR > this x average (sp
 input double   InpMinATRRatio    = 0.4;      // Skip if ATR < this x average (dead market)
 
 //--- Inputs: Risk
-input bool     InpUseDynamicRisk = false;    // Keep off: fixed conservative demo/test risk is used
-input double   InpRiskPct        = 0.25;     // Paper/demo risk % per trade
+input bool     InpUseDynamicRisk = false;    // Keep off: fixed conservative tester risk is used
+input double   InpRiskPct        = 0.25;     // Offline Strategy Tester risk % per trade
 input int      InpSlippage       = 30;       // Max slippage in points
 
 //--- Inputs: News Filter (red folder / CALENDAR_IMPORTANCE_HIGH only)
@@ -86,13 +86,6 @@ input bool     InpCloseBeforeNews = true;    // Close open trades before red-fol
 //--- Inputs: Daily Loss Limit
 input bool     InpUseDailyLossLimit = true;  // Enable max daily loss stop
 input double   InpMaxDailyLossPct   = 2.0;   // Daily stop % of balance (when dynamic risk is off)
-
-//--- Optional phone dashboard bridge. WebRequest is skipped in Strategy Tester.
-input bool     InpPhoneMonitor      = true;  // Send demo account status to local dashboard
-input string   InpMonitorURL        = "http://127.0.0.1:8765/api/mt5-snapshot";
-input string   InpControlURL        = "http://127.0.0.1:8765/api/ea-control"; // Authenticated phone stop control
-input string   InpMonitorKey        = "";   // Paste key printed by Alpha Powerful Bot dashboard server
-input int      InpMonitorInterval   = 5;     // Seconds between dashboard updates
 
 //--- Global handles & state
 int handleMA, handleSD, handleATR, handleADX, handleMA_H1;
@@ -113,7 +106,6 @@ datetime lastNewsLoad = 0;
 double dailyStartBalance = 0;
 int    dailyStartDay = -1;
 bool   dailyLossHit = false;
-bool   phoneStopNewEntries = false;
 string monitorDirection = "FLAT";
 string monitorAction = "EA initialized";
 double monitorZScore = 0.0;
@@ -162,7 +154,7 @@ string ResolveTradeSymbol() {
    if(InpTradeSymbol != "" && (bool)SymbolInfoInteger(InpTradeSymbol, SYMBOL_EXIST))
       return InpTradeSymbol;
    if(InpTradeSymbol != "")
-      Print("Configured symbol '", InpTradeSymbol, "' not found. Searching broker symbols for XAUUSD/GOLD.");
+      Print("Configured symbol '", InpTradeSymbol, "' not found. Searching available tester symbols for XAUUSD/GOLD.");
 
    string best = "";
    int bestRank = 999;
@@ -177,7 +169,7 @@ string ResolveTradeSymbol() {
       }
    }
    if(bestRank < 999)
-      Print("Auto-detected broker gold symbol: ", best);
+      Print("Auto-detected tester gold symbol: ", best);
    return best;
 }
 
@@ -188,17 +180,14 @@ int TradeDigits() {
 //+------------------------------------------------------------------+
 int OnInit() {
    bool inTester = (bool)MQLInfoInteger(MQL_TESTER);
-   ENUM_ACCOUNT_TRADE_MODE accountMode = (ENUM_ACCOUNT_TRADE_MODE)AccountInfoInteger(ACCOUNT_TRADE_MODE);
-   if(!inTester && accountMode != ACCOUNT_TRADE_MODE_DEMO) {
-      Print("Alpha Powerful Bot is restricted to MT5 Strategy Tester and DEMO accounts. Initialization blocked.");
+   if(!inTester) {
+      Print("Alpha Powerful Bot is restricted to MT5 Strategy Tester only. Broker-connected terminals are disabled.");
       return(INIT_FAILED);
    }
-   if(!inTester && InpPhoneMonitor && InpMonitorKey != "")
-      EventSetTimer((int)MathMax(1, InpMonitorInterval));
 
    TradeSymbol = ResolveTradeSymbol();
    if(TradeSymbol == "") {
-      Print("No XAUUSD/GOLD-like broker symbol found. Set InpTradeSymbol to the exact Market Watch symbol.");
+      Print("No XAUUSD/GOLD-like tester symbol found. Set InpTradeSymbol to the exact available symbol.");
       return(INIT_FAILED);
    }
    if(_Period != PERIOD_M1) {
@@ -265,73 +254,11 @@ int OnInit() {
 
 //+------------------------------------------------------------------+
 void OnDeinit(const int reason) {
-   EventKillTimer();
    if(handleMA    != INVALID_HANDLE) IndicatorRelease(handleMA);
    if(handleSD    != INVALID_HANDLE) IndicatorRelease(handleSD);
    if(handleATR   != INVALID_HANDLE) IndicatorRelease(handleATR);
    if(handleADX   != INVALID_HANDLE) IndicatorRelease(handleADX);
    if(handleMA_H1 != INVALID_HANDLE) IndicatorRelease(handleMA_H1);
-}
-
-//+------------------------------------------------------------------+
-string JsonSafe(string value) {
-   StringReplace(value, "\\", "\\\\");
-   StringReplace(value, "\"", "\\\"");
-   StringReplace(value, "\r", " ");
-   StringReplace(value, "\n", " ");
-   return value;
-}
-
-void OnTimer() {
-   if(!InpPhoneMonitor || InpMonitorKey == "" || MQLInfoInteger(MQL_TESTER)) return;
-   ENUM_ACCOUNT_TRADE_MODE accountMode = (ENUM_ACCOUNT_TRADE_MODE)AccountInfoInteger(ACCOUNT_TRADE_MODE);
-   if(accountMode != ACCOUNT_TRADE_MODE_DEMO) return;
-
-   char controlRequest[];
-   char controlResponse[];
-   string controlHeaders;
-   string authHeaders = "Authorization: Bearer " + InpMonitorKey + "\r\n";
-   ResetLastError();
-   int controlStatus = WebRequest("GET", InpControlURL, authHeaders, 500, controlRequest, controlResponse, controlHeaders);
-   if(controlStatus >= 200 && controlStatus < 300) {
-      string controlBody = CharArrayToString(controlResponse, 0, WHOLE_ARRAY, CP_UTF8);
-      bool stopRequested = (StringFind(controlBody, "\"stop_new_entries\": true") >= 0 ||
-                            StringFind(controlBody, "\"stop_new_entries\":true") >= 0);
-      if(stopRequested != phoneStopNewEntries) {
-         phoneStopNewEntries = stopRequested;
-         monitorAction = phoneStopNewEntries
-            ? "Phone stop active: no new positions; managing any open position"
-            : "Phone stop cleared: new entries may resume";
-         Print(monitorAction);
-      }
-   } else {
-      Print("Phone stop control poll failed. HTTP status=", controlStatus,
-            " error=", GetLastError(), ". Check the local server and add its URL to MT5 allowed URLs.");
-   }
-
-   string stamp = TimeToString(TimeCurrent(), TIME_DATE | TIME_SECONDS);
-   string server = AccountInfoString(ACCOUNT_SERVER);
-   string company = AccountInfoString(ACCOUNT_COMPANY);
-   string payload = StringFormat("{\"mode\":\"mt5-demo\",\"symbol\":\"%s\",\"profile\":\"XAU TickRobust\",\"direction\":\"%s\",\"z_score\":%.4f,\"price\":%.5f,\"balance\":%.2f,\"equity\":%.2f,\"floating_pnl\":%.2f,\"daily_pnl\":%.2f,\"open_positions\":%d,\"broker_server\":\"%s\",\"broker_company\":\"%s\",\"terminal_connected\":%s,\"trade_allowed\":%s,\"last_action\":\"%s\",\"timestamp\":\"%s\"}",
-      JsonSafe(TradeSymbol), monitorDirection, monitorZScore,
-      SymbolInfoDouble(TradeSymbol, SYMBOL_BID),
-      AccountInfoDouble(ACCOUNT_BALANCE), AccountInfoDouble(ACCOUNT_EQUITY),
-      AccountInfoDouble(ACCOUNT_PROFIT), AccountInfoDouble(ACCOUNT_EQUITY) - dailyStartBalance,
-      CountOwnPositions(), JsonSafe(server), JsonSafe(company),
-      TerminalInfoInteger(TERMINAL_CONNECTED) ? "true" : "false",
-      AccountInfoInteger(ACCOUNT_TRADE_ALLOWED) ? "true" : "false",
-      JsonSafe(monitorAction), stamp);
-   char request[];
-   char response[];
-   string responseHeaders;
-   StringToCharArray(payload, request, 0, WHOLE_ARRAY, CP_UTF8);
-   if(ArraySize(request) > 0) ArrayResize(request, ArraySize(request) - 1);
-   string headers = "Authorization: Bearer " + InpMonitorKey + "\r\nContent-Type: application/json\r\n";
-   ResetLastError();
-   int status = WebRequest("POST", InpMonitorURL, headers, 500, request, response, responseHeaders);
-   if(status < 200 || status >= 300)
-      Print("Phone dashboard update failed. HTTP status=", status, " error=", GetLastError(),
-            ". Check the local server and add http://127.0.0.1:8765 to MT5 allowed URLs.");
 }
 
 //+------------------------------------------------------------------+
@@ -580,11 +507,6 @@ void DetectPositionClosed() {
 
 //+------------------------------------------------------------------+
 void OnTick() {
-   if(!MQLInfoInteger(MQL_TESTER) &&
-      (ENUM_ACCOUNT_TRADE_MODE)AccountInfoInteger(ACCOUNT_TRADE_MODE) != ACCOUNT_TRADE_MODE_DEMO) {
-      monitorAction = "Blocked: account is not MT5 demo";
-      return;
-   }
    if(!BrokerReady()) {
       monitorAction = "Broker or terminal disconnected; trading paused";
       return;
@@ -615,10 +537,6 @@ void OnTick() {
 
    if(glTicket != 0 && PositionSelectByTicket(glTicket))
       ManageOnBar(curBar);
-   else if(phoneStopNewEntries) {
-      monitorAction = "Phone stop active: waiting without opening positions";
-      monitorDirection = "FLAT";
-   }
    else
       TryEnterOnBar();
 }
@@ -789,7 +707,7 @@ void TryEnterOnBar() {
 
    if(!IsAlignedWithH1Trend(dir == 1)) { monitorAction = "Skipped: H1 trend filter"; return; }
 
-   monitorAction = "Sending demo/tester entry order";
+   monitorAction = "Sending offline tester entry order";
    ExecuteTrade((dir == 1) ? ORDER_TYPE_BUY : ORDER_TYPE_SELL,
                 entryPrice, ma1[0], atr1[0], z1);
 }
@@ -880,7 +798,7 @@ void ExecuteTrade(ENUM_ORDER_TYPE type, double price, double meanPrice, double a
    glEntryPrice = (res.price > 0) ? res.price : price;
    glOpenTime   = TimeCurrent();
    monitorDirection = (type == ORDER_TYPE_BUY) ? "BUY" : "SELL";
-   monitorAction = "Demo/tester order opened: " + DoubleToString(lot, 2) + " lots";
+   monitorAction = "Offline tester order opened: " + DoubleToString(lot, 2) + " lots";
 
    Print("Trade opened: ticket=", glTicket, " ", EnumToString(type), " ", lot,
          " lots @ ", DoubleToString(glEntryPrice, TradeDigits()),

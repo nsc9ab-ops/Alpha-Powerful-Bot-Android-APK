@@ -8,3 +8,8 @@
 | `components/mt5_gold_scalper/` | `mt5-gold-scalper-ea-main.zip` |
 | `components/market_profile/` | `MarketProfile-master (1).zip` |
 | `components/forex_trading_bot/` | `FOREX-TRADING-BOT-main.zip` |
+
+
+## User-supplied watch reference
+
+`20_futuristic_luxury_watch_concepts.pdf` was supplied separately. Its 20 concept renders are bundled as optimized JPEGs in the LUXTIME app gallery and the dashboard-served watch studio; the PDF itself is not redistributed in the repository.
