@@ -185,7 +185,7 @@ public final class MainActivity extends Activity {
     private void connect(String raw) {
         String value = raw == null ? "" : raw.trim();
         if (value.isEmpty()) {
-            setImmersive(false);
+            setAppImmersive(false);
             address.setError("Enter the laptop URL, for example http://192.168.1.20:8765");
             return;
         }
@@ -196,7 +196,7 @@ public final class MainActivity extends Activity {
             address.setError("Enter a valid laptop URL, such as http://192.168.1.20:8765");
             return;
         }
-        setImmersive(false);
+        setAppImmersive(false);
         webView.removeJavascriptInterface("Lux");
         if (uri.getPort() == -1) {
             Uri.Builder builder = uri.buildUpon().clearQuery().fragment(null).path("");
@@ -218,10 +218,10 @@ public final class MainActivity extends Activity {
         status.setText("LUXTIME watch and offline arcade ready.");
         webView.addJavascriptInterface(new LuxBridge(), "Lux");
         webView.loadUrl("file:///android_asset/luxtime/index.html");
-        setImmersive(true);
+        setAppImmersive(true);
     }
 
-    private void setImmersive(boolean enabled) {
+    private void setAppImmersive(boolean enabled) {
         runOnUiThread(() -> {
             immersive = enabled;
             for (View view : chromeViews) view.setVisibility(enabled ? View.GONE : View.VISIBLE);
@@ -243,10 +243,10 @@ public final class MainActivity extends Activity {
     }
 
     private final class LuxBridge {
-        @JavascriptInterface public void setFullscreen(boolean enabled) { setImmersive(enabled); }
+        @JavascriptInterface public void setFullscreen(boolean enabled) { setAppImmersive(enabled); }
         @JavascriptInterface public void openDashboard() {
             runOnUiThread(() -> {
-                setImmersive(false);
+                setAppImmersive(false);
                 connect(address.getText().toString());
             });
         }
@@ -278,7 +278,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() {
         if (immersive) {
             if (webView != null) webView.evaluateJavascript("if(typeof setFullscreen==='function')setFullscreen(false)", null);
-            setImmersive(false);
+            setAppImmersive(false);
         } else if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
