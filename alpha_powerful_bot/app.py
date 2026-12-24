@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Alpha Powerful Bot: local MT5 demo monitor with optional research tools."""
+"""Alpha Powerful Bot: local historical research and paper simulation."""
 
 from __future__ import annotations
 
 import argparse
 import hmac
 import json
-import math
+import mimetypes
 import secrets
 import socket
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from engine import PROFILES, analyze, parse_csv, sample_bars
 
@@ -23,13 +23,11 @@ current_state: dict = {
     "metrics": {"starting_balance": 10000, "ending_balance": 10000, "net_pnl": 0, "return_pct": 0,
                 "max_drawdown_pct": 0, "trades": 0, "win_rate_pct": 0, "open_positions": 0},
     "trades": [], "chart": {"labels": [], "price": [], "equity": []},
-    "notice": "Import OHLC CSV data or load clearly labeled synthetic demo data.",
+    "notice": "Import OHLC CSV data or load clearly labeled synthetic sample data.",
 }
 access_token = ""
 is_demo = False
 loaded_bars = None
-mt5_history: list[tuple[str, float, float]] = []
-ea_stop_new_entries = False
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -73,13 +71,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             payload = dict(current_state)
             if is_demo and payload.get("status") == "ready":
-                payload["mode"] = "synthetic demo data"
+                payload["mode"] = "synthetic sample data"
             self._json(200, payload)
-        elif path == "/api/ea-control":
-            if not self._authorized():
-                self._json(401, {"error": "Invalid or missing access key."})
-                return
-            self._json(200, {"stop_new_entries": ea_stop_new_entries})
         elif path in ("/", "/index.html"):
             self._static("index.html", "text/html; charset=utf-8")
         elif path == "/app.js":
@@ -92,6 +85,15 @@ class Handler(BaseHTTPRequestHandler):
             self._static("sw.js", "text/javascript; charset=utf-8")
         elif path == "/icons/alpha-powerful-bot.svg":
             self._static("icons/alpha-powerful-bot.svg", "image/svg+xml")
+        elif path.startswith("/luxtime/"):
+            relative = unquote(path).lstrip("/")
+            web_root = (ROOT / "web").resolve()
+            asset = (web_root / relative).resolve()
+            if web_root not in asset.parents or not asset.is_file():
+                self._json(404, {"error": "Not found."})
+                return
+            content_type = mimetypes.guess_type(asset.name)[0] or "application/octet-stream"
+            self._send(200, asset.read_bytes(), content_type)
         else:
             self._json(404, {"error": "Not found."})
 
@@ -100,12 +102,12 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, data, content_type)
 
     def do_POST(self) -> None:
-        global current_state, is_demo, loaded_bars, ea_stop_new_entries
+        global current_state, is_demo, loaded_bars
         if not self._authorized():
             self._json(401, {"error": "Invalid or missing access key."})
             return
         path = urlparse(self.path).path
-        if path not in ("/api/import", "/api/demo", "/api/generate", "/api/profile", "/api/reset", "/api/mt5-snapshot", "/api/ea-stop"):
+        if path not in ("/api/import", "/api/demo", "/api/generate", "/api/profile", "/api/reset"):
             self._json(404, {"error": "Not found."})
             return
         length = int(self.headers.get("Content-Length", "0"))
@@ -113,61 +115,6 @@ class Handler(BaseHTTPRequestHandler):
             self._json(413, {"error": "Upload is larger than 5 MB."})
             return
         try:
-            if path == "/api/ea-stop":
-                ea_stop_new_entries = True
-                self._json(200, {"ok": True, "stop_new_entries": True,
-                                 "message": "EA will stop opening new positions. Existing positions remain under EA exit and risk management."})
-                return
-            if path == "/api/mt5-snapshot":
-                global mt5_history
-                payload = json.loads(self.rfile.read(length))
-                if not isinstance(payload, dict) or payload.get("mode") != "mt5-demo":
-                    raise ValueError("Only MT5 demo telemetry is accepted.")
-                symbol = str(payload.get("symbol", ""))[:24]
-                direction = str(payload.get("direction", "FLAT"))
-                if direction not in ("BUY", "SELL", "FLAT"):
-                    direction = "FLAT"
-                equity = float(payload.get("equity", 0))
-                balance = float(payload.get("balance", 0))
-                floating = float(payload.get("floating_pnl", 0))
-                daily = float(payload.get("daily_pnl", 0))
-                price = float(payload.get("price", 0))
-                z_score = float(payload.get("z_score", 0))
-                positions = int(payload.get("open_positions", 0))
-                if not all(map(math.isfinite, (equity, balance, floating, daily, price, z_score))):
-                    raise ValueError("Telemetry contains a non-finite number.")
-                stamp = str(payload.get("timestamp", ""))[:32]
-                action = str(payload.get("last_action", "Waiting for EA status"))[:160]
-                broker_server = str(payload.get("broker_server", "Unknown MT5 server"))[:80]
-                broker_company = str(payload.get("broker_company", "Unknown broker"))[:80]
-                terminal_connected = bool(payload.get("terminal_connected", False))
-                trade_allowed = bool(payload.get("trade_allowed", False))
-                mt5_history.append((stamp, price, equity))
-                mt5_history = mt5_history[-120:]
-                current_state = {
-                    "status": "ready", "mode": "MT5 DEMO ACCOUNT", "profile": "xau_tick",
-                    "profile_name": "XAU TickRobust · MT5 EA", "symbol": symbol,
-                    "bars": len(mt5_history), "from": mt5_history[0][0] if mt5_history else stamp,
-                    "to": stamp, "last_price": price,
-                    "signal": {"direction": direction, "score": max(-1, min(1, z_score / 3)),
-                               "confidence": min(100, round(abs(z_score) / 3 * 100)),
-                               "decision": action, "trend": 0, "breakout": 0, "reversion": z_score},
-                    "metrics": {"starting_balance": balance - daily, "ending_balance": equity,
-                                "net_pnl": floating, "return_pct": (daily / (balance - daily) * 100) if balance > daily else 0,
-                                "max_drawdown_pct": max(0, -daily / (balance - daily) * 100) if balance > daily else 0,
-                                "trades": 0, "win_rate_pct": 0, "open_positions": positions,
-                                "daily_pnl": daily, "balance": balance},
-                    "trades": [], "chart": {"labels": [x[0] for x in mt5_history],
-                                               "price": [x[1] for x in mt5_history],
-                                               "equity": [x[2] for x in mt5_history]},
-                    "activity": {"last_event": action},
-                    "broker": {"server": broker_server, "company": broker_company,
-                               "terminal_connected": terminal_connected, "trade_allowed": trade_allowed},
-                    "notice": "Live telemetry from the MT5 demo terminal. Orders execute in MetaTrader; this page only monitors.",
-                }
-                is_demo = False
-                self._json(200, {"ok": True})
-                return
             if path == "/api/import":
                 payload = json.loads(self.rfile.read(length))
                 source = payload.get("csv", "")
@@ -201,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
                     "metrics": {"starting_balance": 10000, "ending_balance": 10000, "net_pnl": 0, "return_pct": 0,
                                 "max_drawdown_pct": 0, "trades": 0, "win_rate_pct": 0, "open_positions": 0},
                     "trades": [], "chart": {"labels": [], "price": [], "equity": []},
-                    "notice": "Import OHLC CSV data or load clearly labeled synthetic demo data."}
+                    "notice": "Import OHLC CSV data or load clearly labeled synthetic sample data."}
                 is_demo = False
             self._json(200, current_state)
         except (ValueError, json.JSONDecodeError) as exc:
@@ -210,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     global access_token
-    parser = argparse.ArgumentParser(description="Run Alpha Powerful Bot's local paper-trading dashboard.")
+    parser = argparse.ArgumentParser(description="Run Alpha Powerful Bot's local historical research dashboard.")
     parser.add_argument("--lan", action="store_true", help="allow access from devices on your local network")
     parser.add_argument("--port", type=int, default=8765, help="HTTP port (default: 8765)")
     parser.add_argument("--open-browser", action="store_true", help="open the local dashboard in a browser")

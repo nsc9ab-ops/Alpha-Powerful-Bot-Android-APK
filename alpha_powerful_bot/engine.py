@@ -24,15 +24,26 @@ ENTRY_THRESHOLD = 0.45
 FRICTION_PER_SIDE = 0.0001
 
 PROFILES: dict[str, dict[str, Any]] = {
-    "fusion": {"name": "Fusion · all 8 sources", "weights": (), "threshold": 0.40, "description": "Equal-weight blend of all eight source-inspired research profiles."},
-    "monn": {"name": "Monn Multi-Strategy", "weights": (0.25, 0.20, 0.30, 0.10, 0.15), "threshold": 0.42, "description": "Monn-inspired multi-strategy research profile."},
-    "ea31337": {"name": "EA31337 Adaptive", "weights": (0.35, 0.25, 0.10, 0.15, 0.15), "threshold": 0.44, "description": "EA31337-inspired adaptive trend and regime profile."},
-    "xau_tick": {"name": "XAU TickRobust", "weights": (0.18, 0.12, 0.45, 0.15, 0.10), "threshold": 0.46, "description": "Gold mean-reversion profile with stricter entry gating."},
-    "market_profile": {"name": "Market Profile A", "weights": (0.18, 0.30, 0.25, 0.17, 0.10), "threshold": 0.43, "description": "Market Profile context represented by range and reversion weighting."},
-    "forex_ml": {"name": "Forex ML Research", "weights": (0.30, 0.20, 0.12, 0.13, 0.25), "threshold": 0.45, "description": "Forex model research profile represented by directional features."},
-    "aurum": {"name": "Aurum Momentum", "weights": (0.24, 0.18, 0.08, 0.10, 0.40), "threshold": 0.44, "description": "Aurum-inspired gold momentum profile."},
-    "scalper": {"name": "XAU Scalper Risk", "weights": (0.28, 0.22, 0.18, 0.20, 0.12), "threshold": 0.47, "description": "Scalper profile with stronger volatility and risk gating."},
-    "market_profile_alt": {"name": "Market Profile B (duplicate)", "weights": (0.18, 0.30, 0.25, 0.17, 0.10), "threshold": 0.43, "description": "Second uploaded Market Profile archive; source files were duplicates."},
+    "fusion": {"name": "Fusion · all source profiles", "weights": (), "threshold": 0.40,
+               "description": "Equal-weight blend of the source-inspired research profiles, including SMC and supply/demand."},
+    "monn": {"name": "Monn Multi-Strategy", "weights": (0.20, 0.16, 0.24, 0.08, 0.12, 0.10, 0.10), "threshold": 0.42,
+             "description": "Monn-inspired profile with market-structure and zone context."},
+    "ea31337": {"name": "EA31337 Adaptive", "weights": (0.28, 0.20, 0.08, 0.12, 0.12, 0.10, 0.10), "threshold": 0.44,
+                "description": "Adaptive trend and regime profile with SMC and zone context."},
+    "xau_tick": {"name": "XAU TickRobust", "weights": (0.144, 0.096, 0.36, 0.12, 0.08, 0.10, 0.10), "threshold": 0.46,
+                 "description": "Gold mean-reversion profile with stricter entry gating and price-action context."},
+    "market_profile": {"name": "Market Profile A", "weights": (0.144, 0.24, 0.20, 0.136, 0.08, 0.10, 0.10), "threshold": 0.43,
+                       "description": "Market-profile-inspired range and reversion research with SMC context."},
+    "forex_ml": {"name": "Forex ML Research", "weights": (0.24, 0.16, 0.096, 0.104, 0.20, 0.10, 0.10), "threshold": 0.45,
+                 "description": "Directional research profile with structure and supply/demand inputs."},
+    "aurum": {"name": "Aurum Momentum", "weights": (0.192, 0.144, 0.064, 0.08, 0.32, 0.10, 0.10), "threshold": 0.44,
+              "description": "Gold momentum profile with structure and zone confirmation."},
+    "scalper": {"name": "XAU Scalper Risk", "weights": (0.224, 0.176, 0.144, 0.16, 0.096, 0.10, 0.10), "threshold": 0.47,
+                "description": "Scalper research profile with volatility, risk, structure and zone gating."},
+    "market_profile_alt": {"name": "Market Profile B (duplicate)", "weights": (0.144, 0.24, 0.20, 0.136, 0.08, 0.10, 0.10), "threshold": 0.43,
+                           "description": "Second uploaded Market Profile archive; source files were duplicates."},
+    "smc_supply_demand": {"name": "SMC + Supply/Demand", "weights": (0.10, 0.05, 0.05, 0.05, 0.05, 0.35, 0.35), "threshold": 0.35,
+                          "description": "Research profile emphasizing confirmed swing breaks, liquidity sweeps, and retested displacement zones."},
 }
 
 
@@ -124,7 +135,11 @@ def _signals(bars: list[Bar], profile: str = "fusion") -> list[dict[str, Any]]:
     for i, bar in enumerate(bars):
         prev_close = closes[i - 1] if i else bar.close
         true_ranges.append(max(bar.high - bar.low, abs(bar.high - prev_close), abs(bar.low - prev_close)))
+
     result: list[dict[str, Any]] = []
+    last_swing_high: float | None = None
+    last_swing_low: float | None = None
+    zones: list[dict[str, Any]] = []
     for i, bar in enumerate(bars):
         start = max(0, i - 13)
         atr = max(statistics.fmean(true_ranges[start:i + 1]), bar.close * 1e-6)
@@ -142,9 +157,69 @@ def _signals(bars: list[Bar], profile: str = "fusion") -> list[dict[str, Any]]:
         reversion = _clamp(-z / 2.5)
         volatility = _clamp((atr / max(statistics.fmean(true_ranges[max(0, i - 49):i + 1]), atr)) - 1.0)
         momentum = _clamp((closes[i] - closes[max(0, i - 5)]) / (atr * 5))
-        factors = (trend, breakout, reversion, volatility, momentum)
+
+        # Confirm a two-left/two-right swing only when its two right bars have closed.
+        # This uses no bars beyond the current index and avoids repainting past signals.
+        if i >= 4:
+            pivot = i - 2
+            left_highs = [bars[j].high for j in range(pivot - 2, pivot)]
+            right_highs = [bars[j].high for j in range(pivot + 1, pivot + 3)]
+            left_lows = [bars[j].low for j in range(pivot - 2, pivot)]
+            right_lows = [bars[j].low for j in range(pivot + 1, pivot + 3)]
+            if bars[pivot].high > max(left_highs) and bars[pivot].high > max(right_highs):
+                last_swing_high = bars[pivot].high
+            if bars[pivot].low < min(left_lows) and bars[pivot].low < min(right_lows):
+                last_swing_low = bars[pivot].low
+
+        structure = 0.0
+        sweep = 0.0
+        if i > 0 and last_swing_high is not None:
+            if bar.high > last_swing_high and bar.close < last_swing_high:
+                sweep = -1.0  # buy-side liquidity swept, then rejected
+            elif closes[i - 1] <= last_swing_high < bar.close:
+                structure = 1.0  # confirmed bullish break of structure
+        if i > 0 and last_swing_low is not None:
+            if bar.low < last_swing_low and bar.close > last_swing_low:
+                sweep = 1.0  # sell-side liquidity swept, then reclaimed
+            elif closes[i - 1] >= last_swing_low > bar.close:
+                structure = -1.0  # confirmed bearish break of structure
+        smc = _clamp(0.60 * structure + 0.40 * sweep)
+
+        # A zone starts at the last opposite candle before a large close beyond
+        # the recent range. Only later retests can contribute a zone signal.
+        supply_demand = 0.0
+        active_zones: list[dict[str, Any]] = []
+        for zone in zones:
+            if i - zone["created"] > 100:
+                continue
+            if zone["side"] == "demand" and bar.close < zone["low"]:
+                continue
+            if zone["side"] == "supply" and bar.close > zone["high"]:
+                continue
+            overlaps = bar.low <= zone["high"] and bar.high >= zone["low"]
+            if overlaps and supply_demand == 0.0:
+                if zone["side"] == "demand":
+                    supply_demand = 1.0 if bar.close > zone["high"] else (0.25 if bar.close >= zone["low"] else 0.0)
+                else:
+                    supply_demand = -1.0 if bar.close < zone["low"] else (-0.25 if bar.close <= zone["high"] else 0.0)
+            active_zones.append(zone)
+        zones = active_zones[-40:]
+
+        if i >= 5 and atr > 0:
+            body = abs(bar.close - bar.open)
+            prior = bars[max(0, i - 5):i]
+            if prior and body >= 1.2 * atr and bar.close > max(x.high for x in prior) and bar.close > bar.open:
+                base = next((bars[j] for j in range(i - 1, max(-1, i - 4), -1) if bars[j].close < bars[j].open), None)
+                if base is not None:
+                    zones.append({"side": "demand", "low": base.low, "high": base.open, "created": i})
+            elif prior and body >= 1.2 * atr and bar.close < min(x.low for x in prior) and bar.close < bar.open:
+                base = next((bars[j] for j in range(i - 1, max(-1, i - 4), -1) if bars[j].close > bars[j].open), None)
+                if base is not None:
+                    zones.append({"side": "supply", "low": base.open, "high": base.high, "created": i})
+
+        factors = (trend, breakout, reversion, volatility, momentum, smc, supply_demand)
         if profile == "fusion":
-            source_profiles = ("monn", "ea31337", "xau_tick", "market_profile", "forex_ml", "aurum", "scalper", "market_profile_alt")
+            source_profiles = ("monn", "ea31337", "xau_tick", "market_profile", "forex_ml", "aurum", "scalper", "market_profile_alt", "smc_supply_demand")
             source_scores = [sum(weight * value for weight, value in zip(PROFILES[source]["weights"], factors)) for source in source_profiles]
             score = statistics.fmean(source_scores)
         else:
@@ -160,11 +235,14 @@ def _signals(bars: list[Bar], profile: str = "fusion") -> list[dict[str, Any]]:
             "reversion": reversion,
             "volatility": volatility,
             "momentum": momentum,
+            "smc": smc,
+            "structure": structure,
+            "liquidity_sweep": sweep,
+            "supply_demand": supply_demand,
             "atr": atr,
             "z": z,
         })
     return result
-
 
 def _exit_trade(position: dict[str, Any], exit_price: float, stamp: str, reason: str) -> dict[str, Any]:
     qty = position["quantity"]
@@ -183,8 +261,8 @@ def analyze(bars: list[Bar], profile: str = "fusion") -> dict[str, Any]:
     profile = profile if profile in PROFILES else "fusion"
     profile_config = PROFILES[profile]
     if profile == "fusion":
-        sources = ("monn", "ea31337", "xau_tick", "market_profile", "forex_ml", "aurum", "scalper", "market_profile_alt")
-        weights = tuple(statistics.fmean(PROFILES[source]["weights"][index] for source in sources) for index in range(5))
+        sources = ("monn", "ea31337", "xau_tick", "market_profile", "forex_ml", "aurum", "scalper", "market_profile_alt", "smc_supply_demand")
+        weights = tuple(statistics.fmean(PROFILES[source]["weights"][index] for source in sources) for index in range(7))
     else:
         weights = profile_config["weights"]
     signals = _signals(bars, profile)
@@ -271,13 +349,15 @@ def analyze(bars: list[Bar], profile: str = "fusion") -> dict[str, Any]:
         "last_price": bars[-1].close,
         "signal": {"direction": latest["direction"], "score": latest["score"], "confidence": latest["confidence"],
                    "trend": latest["trend"], "breakout": latest["breakout"], "reversion": latest["reversion"],
-                   "volatility": latest["volatility"], "momentum": latest["momentum"],
-                   "atr": latest["atr"], "z": latest["z"], "decision": decision,
+                   "volatility": latest["volatility"], "momentum": latest["momentum"], "smc": latest["smc"],
+                   "structure": latest["structure"], "liquidity_sweep": latest["liquidity_sweep"],
+                   "supply_demand": latest["supply_demand"], "atr": latest["atr"], "z": latest["z"], "decision": decision,
                    "weights": {"trend": round(weights[0] * 100),
                                "breakout": round(weights[1] * 100),
                                "reversion": round(weights[2] * 100),
                                "volatility": round(weights[3] * 100),
-                               "momentum": round(weights[4] * 100)},
+                               "momentum": round(weights[4] * 100), "smc": round(weights[5] * 100),
+                               "supply_demand": round(weights[6] * 100)},
                    "threshold": profile_config["threshold"]},
         "metrics": {"starting_balance": STARTING_BALANCE, "ending_balance": balance, "net_pnl": net,
                     "return_pct": net / STARTING_BALANCE * 100, "max_drawdown_pct": max_drawdown * 100,
@@ -293,10 +373,12 @@ def analyze(bars: list[Bar], profile: str = "fusion") -> dict[str, Any]:
         "assumptions": {"risk_per_trade_pct": RISK_FRACTION * 100, "daily_stop_pct": DAILY_STOP_FRACTION * 100,
                         "max_trades_per_day": MAX_TRADES_PER_DAY, "max_notional_pct": MAX_NOTIONAL_FRACTION * 100,
                         "estimated_cost_per_side_pct": FRICTION_PER_SIDE * 100},
-        "notice": "Historical simulation only. Fixed cost assumptions; no broker connection, live quotes, or executable orders.",
+        "notice": "Historical simulation only. SMC and supply/demand are rule-based price heuristics, not verified institutional order flow or a proven edge. Fixed costs; no broker connection or executable orders.",
         "activity": {"last_event": f"Processed {len(bars):,} bars; latest decision is {direction}.",
                      "risk_rule": "0.25% nominal risk · 2R target · 2% daily stop",
-                     "engine": profile_config["description"]},
+                     "engine": profile_config["description"],
+                     "smc_rule": "Confirmed two-left/two-right swing break or sweep-and-reclaim; historical bars only.",
+                     "zone_rule": "Opposite origin candle before a strong range break; signal only on an uninvalidated retest."},
     }
 
 

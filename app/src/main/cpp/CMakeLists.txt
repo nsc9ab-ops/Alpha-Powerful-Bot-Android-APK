@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(luxtime_native)
+add_library(luxtime_native SHARED native-lib.cpp)
+find_library(log-lib log)
+target_link_libraries(luxtime_native ${log-lib})

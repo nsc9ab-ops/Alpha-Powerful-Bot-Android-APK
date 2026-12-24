@@ -1,7 +1,7 @@
 {
   "name": "Alpha Powerful Bot",
   "short_name": "Alpha Bot",
-  "description": "Alpha Powerful Bot MT5 demo monitor and research dashboard",
+  "description": "Alpha Powerful Bot local research dashboard",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

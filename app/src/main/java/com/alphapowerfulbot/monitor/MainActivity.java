@@ -1,19 +1,25 @@
 package com.alphapowerfulbot.monitor;
 
+import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.AlarmManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.text.InputType;
 import android.content.Context;
+import android.content.Intent;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -24,9 +30,10 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
 
 public final class MainActivity extends Activity {
     private static final String PREFS = "alpha_phone_monitor";
@@ -40,12 +47,22 @@ public final class MainActivity extends Activity {
     private EditText address;
     private TextView status;
     private WebView webView;
+    private LinearLayout root;
+    private final List<View> chromeViews = new ArrayList<>();
     private String allowedHost = "";
+    private boolean immersive = false;
+    private android.speech.tts.TextToSpeech speech;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+        createReminderChannel();
+        speech = new android.speech.tts.TextToSpeech(this, result -> {
+            if (result == android.speech.tts.TextToSpeech.SUCCESS && speech != null) speech.setLanguage(Locale.getDefault());
+        });
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 40);
         buildScreen();
         String saved = getPreferences(MODE_PRIVATE).getString(URL_KEY, "");
         if (!saved.isEmpty()) address.setText(saved);
@@ -53,7 +70,7 @@ public final class MainActivity extends Activity {
     }
 
     private void buildScreen() {
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
         root.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -74,10 +91,12 @@ public final class MainActivity extends Activity {
         titles.addView(subtitle);
         header.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
         root.addView(header);
+        chromeViews.add(header);
 
         TextView instruction = label("Laptop dashboard address", 11, MUTED, true);
         instruction.setPadding(dp(2), dp(4), dp(2), dp(6));
         root.addView(instruction);
+        chromeViews.add(instruction);
 
         LinearLayout connection = new LinearLayout(this);
         connection.setGravity(Gravity.CENTER_VERTICAL);
@@ -97,6 +116,7 @@ public final class MainActivity extends Activity {
         connectParams.leftMargin = dp(8);
         connection.addView(connect, connectParams);
         root.addView(connection);
+        chromeViews.add(connection);
         connect.setOnClickListener(v -> connect(address.getText().toString()));
         address.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_GO) {
@@ -110,21 +130,18 @@ public final class MainActivity extends Activity {
         actions.setGravity(Gravity.CENTER_VERTICAL);
         Button watchButton = button("WATCH");
         Button dashboardButton = button("MT5 DASHBOARD");
-        Button stopButton = button("STOP NEW ENTRIES");
-        actions.addView(watchButton, new LinearLayout.LayoutParams(0, dp(38), 0.8f));
-        LinearLayout.LayoutParams dashParams = new LinearLayout.LayoutParams(0, dp(38), 1.2f);
+        actions.addView(watchButton, new LinearLayout.LayoutParams(0, dp(38), 0.9f));
+        LinearLayout.LayoutParams dashParams = new LinearLayout.LayoutParams(0, dp(38), 1.1f);
         dashParams.leftMargin = dp(6);
         actions.addView(dashboardButton, dashParams);
-        LinearLayout.LayoutParams stopParams = new LinearLayout.LayoutParams(0, dp(38), 1.25f);
-        stopParams.leftMargin = dp(6);
-        actions.addView(stopButton, stopParams);
         root.addView(actions);
+        chromeViews.add(actions);
         status = label("Watch ready · enter the laptop URL to monitor MT5.", 10, MUTED, false);
         status.setPadding(dp(2), dp(5), dp(2), 0);
         root.addView(status);
+        chromeViews.add(status);
         watchButton.setOnClickListener(v -> showWatch());
         dashboardButton.setOnClickListener(v -> connect(address.getText().toString()));
-        stopButton.setOnClickListener(v -> confirmStop());
 
         webView = new WebView(this);
         webView.setBackgroundColor(BG);
@@ -157,16 +174,18 @@ public final class MainActivity extends Activity {
         webParams.topMargin = dp(8);
         root.addView(webView, webParams);
 
-        TextView footer = label("MT5 runs on laptop · monitor and stop-new-entries control · demo only", 9, MUTED, false);
+        TextView footer = label("LOCAL DASHBOARD · WATCH AND ARCADE · NO BROKER ORDER ROUTING", 9, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, dp(8), 0, dp(2));
         root.addView(footer);
+        chromeViews.add(footer);
         setContentView(root);
     }
 
     private void connect(String raw) {
         String value = raw == null ? "" : raw.trim();
         if (value.isEmpty()) {
+            setAppImmersive(false);
             address.setError("Enter the laptop URL, for example http://192.168.1.20:8765");
             return;
         }
@@ -177,6 +196,8 @@ public final class MainActivity extends Activity {
             address.setError("Enter a valid laptop URL, such as http://192.168.1.20:8765");
             return;
         }
+        setAppImmersive(false);
+        webView.removeJavascriptInterface("Lux");
         if (uri.getPort() == -1) {
             Uri.Builder builder = uri.buildUpon().clearQuery().fragment(null).path("");
             value = builder.encodedAuthority(uri.getEncodedAuthority() + ":8765").build().toString();
@@ -194,91 +215,78 @@ public final class MainActivity extends Activity {
 
     private void showWatch() {
         allowedHost = "";
-        status.setText("LUXTIME watch face · laptop controls are available above.");
+        status.setText("LUXTIME watch and offline arcade ready.");
+        webView.addJavascriptInterface(new LuxBridge(), "Lux");
         webView.loadUrl("file:///android_asset/luxtime/index.html");
+        setAppImmersive(true);
     }
 
-    private void confirmStop() {
-        if (address.getText().toString().trim().isEmpty()) {
-            address.setError("Enter the laptop dashboard address first.");
-            return;
-        }
-        new AlertDialog.Builder(this)
-            .setTitle("Stop new EA entries?")
-            .setMessage("The EA will stop opening new positions. Any position already open stays under the EA’s configured exit and risk management.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Continue", (dialog, which) -> requestAccessKey())
-            .show();
+    private void setAppImmersive(boolean enabled) {
+        runOnUiThread(() -> {
+            immersive = enabled;
+            for (View view : chromeViews) view.setVisibility(enabled ? View.GONE : View.VISIBLE);
+            int pad = enabled ? 0 : dp(14);
+            root.setPadding(pad, enabled ? 0 : dp(10), pad, enabled ? 0 : dp(10));
+            int flags = enabled ? View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : 0;
+            getWindow().getDecorView().setSystemUiVisibility(flags);
+        });
     }
 
-    private void requestAccessKey() {
-        EditText keyField = new EditText(this);
-        keyField.setSingleLine(true);
-        keyField.setHint("Dashboard access key");
-        keyField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        int pad = dp(20);
-        keyField.setPadding(pad, dp(12), pad, dp(12));
-        new AlertDialog.Builder(this)
-            .setTitle("Confirm laptop access")
-            .setMessage("Paste the dashboard access key printed by the laptop monitor.")
-            .setView(keyField)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("STOP NEW ENTRIES", (dialog, which) -> sendStop(keyField.getText().toString().trim()))
-            .show();
+    private void createReminderChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel("luxtime_reminders", "LUXTIME reminders", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Local phone reminders from LUXTIME");
+            getSystemService(NotificationManager.class).createNotificationChannel(channel);
+        }
     }
 
-    private void sendStop(String token) {
-        if (token.isEmpty()) {
-            Toast.makeText(this, "Access key is required.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String raw = address.getText().toString().trim();
-        if (!raw.startsWith("http://") && !raw.startsWith("https://")) raw = "http://" + raw;
-        Uri base = Uri.parse(raw);
-        if (base.getHost() == null) {
-            Toast.makeText(this, "Enter a valid laptop address.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (base.getPort() == -1) {
-            base = base.buildUpon().path("").encodedPath("")
-                .encodedAuthority(base.getEncodedAuthority() + ":8765").build();
-        }
-        final String endpoint = base.buildUpon().path("/api/ea-stop").build().toString();
-        final String access = token;
-        status.setText("Sending authenticated stop request to laptop…");
-        new Thread(() -> {
-            HttpURLConnection connection = null;
-            String result;
-            try {
-                connection = (HttpURLConnection) new URL(endpoint).openConnection();
-                connection.setRequestMethod("POST");
-                connection.setConnectTimeout(4000);
-                connection.setReadTimeout(4000);
-                connection.setRequestProperty("Authorization", "Bearer " + access);
-                connection.setRequestProperty("Content-Type", "application/json");
-                connection.setDoOutput(true);
-                try (OutputStream stream = connection.getOutputStream()) { stream.write("{}".getBytes("UTF-8")); }
-                if (connection.getResponseCode() == 200) {
-                    result = "Stop request accepted · new entries will pause when the EA next polls the laptop.";
-                } else {
-                    result = "Laptop rejected the request. Check the dashboard key and server.";
-                }
-            } catch (Exception error) {
-                result = "Could not reach laptop. Check same Wi-Fi, address, and running monitor.";
-            } finally {
-                if (connection != null) connection.disconnect();
-            }
-            final String message = result;
+    private final class LuxBridge {
+        @JavascriptInterface public void setFullscreen(boolean enabled) { setAppImmersive(enabled); }
+        @JavascriptInterface public void openDashboard() {
             runOnUiThread(() -> {
-                status.setText(message);
-                Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                setAppImmersive(false);
+                connect(address.getText().toString());
             });
-        }).start();
+        }
+        @JavascriptInterface public void speak(String message) {
+            runOnUiThread(() -> { if (speech != null) speech.speak(message == null ? "" : message.substring(0, Math.min(message.length(), 350)), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "lux-voice"); });
+        }
+        @JavascriptInterface public int scoreForHit(int streak, int wave) {
+            return NativeGame.scoreForHit(streak, wave);
+        }
+        @JavascriptInterface public void scheduleReminder(int hour, int minute, String message) {
+            Calendar now = Calendar.getInstance();
+            Calendar when = Calendar.getInstance();
+            when.set(Calendar.HOUR_OF_DAY, Math.max(0, Math.min(23, hour)));
+            when.set(Calendar.MINUTE, Math.max(0, Math.min(59, minute)));
+            when.set(Calendar.SECOND, 0);
+            when.set(Calendar.MILLISECOND, 0);
+            if (when.getTimeInMillis() <= now.getTimeInMillis()) when.add(Calendar.DAY_OF_YEAR, 1);
+            Intent intent = new Intent(MainActivity.this, ReminderReceiver.class);
+            intent.putExtra("message", message == null ? "Your LUXTIME reminder" : message.substring(0, Math.min(message.length(), 70)));
+            int requestCode = hour * 60 + minute;
+            PendingIntent pending = PendingIntent.getBroadcast(MainActivity.this, requestCode, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            AlarmManager alarms = (AlarmManager)getSystemService(ALARM_SERVICE);
+            if (Build.VERSION.SDK_INT >= 23) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending);
+            else alarms.set(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending);
+        }
     }
 
     @Override public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
+        if (immersive) {
+            if (webView != null) webView.evaluateJavascript("if(typeof setFullscreen==='function')setFullscreen(false)", null);
+            setAppImmersive(false);
+        } else if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
+    }
+
+    @Override protected void onDestroy() {
+        if (speech != null) speech.shutdown();
+        if (webView != null) webView.destroy();
+        super.onDestroy();
     }
 
     private TextView label(String text, int size, int color, boolean bold) {

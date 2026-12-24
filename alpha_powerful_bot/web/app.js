@@ -110,38 +110,28 @@
     const metrics = data.metrics || {};
     const signal = data.signal || {};
     const ready = data.status === 'ready';
-    const mt5 = data.mode === 'MT5 DEMO ACCOUNT';
-    document.body.classList.toggle('mt5-connected', mt5);
-    $('system-subhead').textContent = mt5
-      ? 'MT5 demo account monitor · orders are handled by the MetaTrader terminal'
-      : 'Local historical research view · no broker orders are sent';
+    $('system-subhead').textContent = 'Local historical research view · no broker orders are sent';
     $('equity').textContent = money(metrics.ending_balance);
     $('pnl').textContent = money(metrics.net_pnl);
     $('pnl').style.color = metrics.net_pnl > 0 ? 'var(--green)' : metrics.net_pnl < 0 ? 'var(--red)' : '';
     $('return').textContent = `${Number(metrics.return_pct || 0).toFixed(2)}% RETURN`;
     $('drawdown').textContent = `${Number(metrics.max_drawdown_pct || 0).toFixed(2)}%`;
     $('trade-count').textContent = String(metrics.trades || 0);
-    $('equity-label').textContent = mt5 ? 'DEMO EQUITY' : 'PAPER EQUITY';
-    $('equity-foot').textContent = mt5 ? `BALANCE ${money(metrics.balance)}` : 'SIMULATION STARTING BALANCE';
-    $('pnl-label').textContent = mt5 ? 'FLOATING P&L' : 'NET SIMULATED P&L';
-    $('drawdown-label').textContent = mt5 ? 'DAILY LOSS' : 'MAX DRAWDOWN';
-    $('drawdown').textContent = mt5 ? money(metrics.daily_pnl) : `${Number(metrics.max_drawdown_pct || 0).toFixed(2)}%`;
-    $('drawdown-foot').textContent = mt5 ? 'SINCE DAILY BALANCE RESET' : 'CLOSED-TRADE EQUITY CURVE';
-    $('trades-label').textContent = mt5 ? 'OPEN POSITIONS' : 'PAPER TRADES';
-    $('winrate').textContent = mt5 ? 'MT5 DEMO TERMINAL' : `${Number(metrics.win_rate_pct || 0).toFixed(1)}% WIN RATE`;
+    $('equity-label').textContent = 'PAPER EQUITY';
+    $('equity-foot').textContent = 'SIMULATION STARTING BALANCE';
+    $('pnl-label').textContent = 'NET SIMULATED P&L';
+    $('drawdown-label').textContent = 'MAX DRAWDOWN';
+    $('drawdown-foot').textContent = 'CLOSED-TRADE EQUITY CURVE';
+    $('trades-label').textContent = 'PAPER TRADES';
     $('winrate').textContent = `${Number(metrics.win_rate_pct || 0).toFixed(1)}% WIN RATE`;
     $('mode-label').textContent = ready ? (data.mode || 'PAPER SIMULATION').toUpperCase() : 'AWAITING DATA';
     const tableHeading = document.querySelector('.trades-panel .eyebrow');
-    if (tableHeading) tableHeading.textContent = mt5 ? 'TERMINAL STATUS' : 'SIMULATED LEDGER';
+    if (tableHeading) tableHeading.textContent = 'SIMULATED LEDGER';
     const tableTitle = document.querySelector('.trades-panel h3');
-    if (tableTitle) tableTitle.textContent = mt5 ? 'Open position records unavailable' : 'Recent trades';
-    $('time-label').textContent = ready ? (mt5 ? `TERMINAL FEED · ${data.symbol || ''}` : `${data.bars} BARS · ${data.symbol || 'CSV'}`) : 'IMPORT OHLC HISTORY TO BEGIN';
-    $('data-title').textContent = mt5 ? 'MT5 demo telemetry' : ready ? (data.mode === 'synthetic demo data' ? 'Synthetic demo candles' : 'CSV loaded in memory') : 'Historical OHLC only';
-    $('data-detail').textContent = mt5 ? `Last EA update ${data.to || '—'} · orders remain in MetaTrader` : ready ? `${data.bars} candles · ${String(data.from).slice(0, 10)} to ${String(data.to).slice(0, 10)}` : 'CSV stays in memory for this session.';
-    if (mt5 && data.broker) {
-      const connected = data.broker.terminal_connected && data.broker.trade_allowed;
-      $('selected-profile').textContent = `${data.broker.company || 'Broker'} · ${data.broker.server || 'MT5 server'} · ${connected ? 'CONNECTED / TRADING ALLOWED' : 'CHECK MT5 CONNECTION'}`;
-    }
+    if (tableTitle) tableTitle.textContent = 'Recent trades';
+    $('time-label').textContent = ready ? `${data.bars} BARS · ${data.symbol || 'CSV'}` : 'IMPORT OHLC HISTORY TO BEGIN';
+    $('data-title').textContent = ready ? (data.mode === 'synthetic sample data' ? 'Synthetic sample candles' : 'CSV loaded in memory') : 'Historical OHLC only';
+    $('data-detail').textContent = ready ? `${data.bars} candles · ${String(data.from).slice(0, 10)} to ${String(data.to).slice(0, 10)}` : 'CSV stays in memory for this session.';
     $('selected-profile').textContent = ready
       ? `${data.profile_name || 'Fusion'} · ${data.signal?.weights ? Object.entries(data.signal.weights).map(([name, weight]) => `${name} ${weight}%`).join(' · ') : 'profile active'}`
       : 'Choose a research profile after loading historical data.';
@@ -150,13 +140,15 @@
     $('signal-dot').style.background = signal.direction === 'BUY' ? 'var(--green)' : signal.direction === 'SELL' ? 'var(--red)' : '#627089';
     $('price').textContent = ready ? `LAST ${Number(data.last_price).toFixed(2)} · SCORE ${Number(signal.score).toFixed(2)}` : 'Import data';
     $('signal-note-text').textContent = ready
-      ? (mt5 ? `${signal.decision || 'EA waiting for next decision.'} Z-score ${Number(data.signal?.reversion || 0).toFixed(2)}. Phone page is monitor-only.` : `${signal.decision || 'Decision calculated from the ensemble.'} Weighted technical research output; not an AI prediction.`)
+      ? `${signal.decision || 'Decision calculated from the ensemble.'} Weighted technical research output; not an AI prediction.`
       : 'Weighted technical rules only. The score is not an AI prediction or a promise of future results.';
     const confidence = ready ? Math.round(signal.confidence || 0) : 0;
     $('confidence').textContent = ready ? `${confidence}%` : '—';
     $('gauge-ring').style.background = `conic-gradient(${signal.direction === 'SELL' ? 'var(--red)' : 'var(--cyan)'} ${confidence * 3.6}deg,#273447 ${confidence * 3.6}deg 360deg)`;
+    $('research-factors').hidden = false;
     factor('trend', signal.trend); factor('breakout', signal.breakout); factor('reversion', signal.reversion);
-    $('range-label').textContent = ready ? (mt5 ? `EA TELEMETRY · ${data.bars} UPDATES` : `${String(data.from).slice(0, 10)} — ${String(data.to).slice(0, 10)} · ${data.bars} BARS`) : 'NO DATA WINDOW';
+    factor('smc', signal.smc); factor('supply-demand', signal.supply_demand);
+    $('range-label').textContent = ready ? `${String(data.from).slice(0, 10)} — ${String(data.to).slice(0, 10)} · ${data.bars} BARS` : 'NO DATA WINDOW';
     $('activity-text').textContent = data.activity?.last_event || (ready ? 'Simulation complete.' : 'Waiting for a data feed');
     $('activity-time').textContent = ready ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
     renderTrades(data.trades || []);
@@ -195,7 +187,7 @@
     const data = await api('/api/state');
     localStorage.setItem('alpha-powerful-key', key);
     overlay.hidden = true;
-    $('connection-label').textContent = data.mode === 'MT5 DEMO ACCOUNT' ? 'MT5 · DEMO MONITOR' : 'LOCAL · RESEARCH';
+    $('connection-label').textContent = 'LOCAL · RESEARCH';
     render(data);
     await loadProfiles();
   }
@@ -262,7 +254,7 @@
     } catch (error) { toast(error.message, true); }
   });
   $('demo-button').addEventListener('click', async () => {
-    try { render(await api('/api/demo', 'POST', {})); toast('Synthetic demo data loaded.'); }
+    try { render(await api('/api/demo', 'POST', {})); toast('Synthetic sample data loaded.'); }
     catch (error) { toast(error.message, true); }
   });
   $('generate-button').addEventListener('click', async () => {
@@ -276,6 +268,21 @@
   window.addEventListener('resize', () => { if (lastState) drawChart(lastState.chart || {}); });
   window.addEventListener('resize', applyMinimized);
 
+  function tickLuxPanel() {
+    const now = new Date();
+    const hour = now.getHours(), minute = now.getMinutes(), second = now.getSeconds();
+    $('lux-clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    $('lux-date').textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: '2-digit' }).toUpperCase();
+    $('lux-hour-hand').style.transform = `translateX(-50%) rotate(${(hour % 12) * 30 + minute * .5}deg)`;
+    $('lux-minute-hand').style.transform = `translateX(-50%) rotate(${minute * 6 + second * .1}deg)`;
+    $('lux-second-hand').style.transform = `translateX(-50%) rotate(${second * 6}deg)`;
+    $('lux-active-design').textContent = localStorage.getItem('lux-watch-name') || 'AUREL NOIR';
+  }
+  $('open-watch-studio').addEventListener('click', () => { location.href = '/luxtime/index.html'; });
+  $('open-watch-full').addEventListener('click', () => { location.href = '/luxtime/index.html#fullscreen'; });
+  $('open-offline-arcade').addEventListener('click', () => { location.href = '/luxtime/index.html#arcade'; });
+  tickLuxPanel();
+  window.setInterval(tickLuxPanel, 250);
   applyMinimized();
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();

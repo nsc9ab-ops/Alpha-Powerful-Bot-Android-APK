@@ -2,75 +2,103 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080d14">
-<title>LUXTIME</title>
+<meta name="description" content="LUXTIME luxury watch concepts and an offline arcade game">
+<title>LUXTIME · Alpha Powerful Bot</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <div><div class="brand">LUX<span>TIME</span></div><small>TIME, REIMAGINED</small></div>
-  <div class="live"><i></i> LIVE</div>
+  <div><div class="brand">LUX<span>TIME</span></div><small>WATCH STUDIO · EA COMPANION</small></div>
+  <button class="chrome-button" id="fullscreenButton" type="button" aria-label="Open full-screen watch">⛶ <span>FULL SCREEN</span></button>
 </header>
-
+<nav class="experience-nav" aria-label="Phone app sections">
+  <button class="active" data-target="watch-page">WATCH</button>
+  <button data-target="collection-page">COLLECTION</button>
+  <button data-target="arcade-page">OFFLINE ARCADE</button>
+  <button id="dashboardButton">EA DASHBOARD</button>
+</nav>
 <main>
   <section class="hero">
-    <div class="eyebrow">THE SIGNATURE COLLECTION</div>
+    <div class="eyebrow">LUXTIME · SIGNATURE COLLECTION</div>
     <h1>Time is a<br><em>statement.</em></h1>
-    <p>Explore precision-inspired watch experiences.</p>
+    <p>A live phone clock with original luxury concepts and familiar premium watch styles.</p>
   </section>
 
-  <section class="watch-stage">
-    <div class="watch-meta"><span id="watchType">AUREL • AUTOMATIC</span><span>01 / 05</span></div>
+  <section class="watch-stage" id="watch-page">
+    <button class="fullscreen-exit" id="fullscreenExit" type="button">EXIT FULL SCREEN</button>
+    <div class="watch-meta"><button class="watch-skip" id="previousWatch" type="button" aria-label="Previous watch">‹</button><span id="watchType">AUREL · AUTOMATIC</span><span id="watchCount">01 / 29</span><button class="watch-skip" id="nextWatch" type="button" aria-label="Next watch">›</button></div>
     <div class="watch" id="watch">
       <div class="strap top"></div><div class="strap bottom"></div>
       <div class="bezel">
         <div class="dial" id="dial">
           <div class="fish fish-one">🐠</div><div class="fish fish-two">🐟</div>
           <div class="dial-label" id="dialLabel">LUXTIME</div>
-          <div class="sub-label" id="subLabel">AUTOMATIC • 100M</div>
-          <div class="hands"><div class="hand hour" id="hourHand"></div><div class="hand minute" id="minuteHand"></div><div class="hand second" id="secondHand"></div><div class="pin"></div></div>
-          <div class="digital" id="digital"></div>
+          <div class="sub-label" id="subLabel">AUTOMATIC · 100M</div>
+          <div class="hands"><div class="hand hour" id="hourHand"></div><div class="hand minute" id="minuteHand"></div><div class="hand gmt" id="gmtHand"></div><div class="hand second" id="secondHand"></div><div class="pin"></div></div>
+          <div class="date-window" id="dateWindow">24</div><div class="digital" id="digital"></div>
         </div>
       </div>
     </div>
+    <div class="concept-photo" id="conceptPhoto" hidden><img id="conceptImage" alt="Selected original futuristic watch concept"></div>
     <div class="time-row"><div id="bigTime">00:00:00</div><span id="dateText">MON, JAN 01</span></div>
     <div class="watch-name" id="watchName">AUREL NOIR</div>
     <div class="watch-desc" id="watchDesc">A refined mechanical silhouette with a deep obsidian dial.</div>
-    <div class="dots" id="dots"></div>
+    <small class="gesture-hint">SWIPE TO CHANGE · DRAG THE WATCH FOR A 3D VIEW</small>
+    <div class="dots" id="dots" aria-label="Select a watch concept"></div>
+    <div class="luxury-controls">
+      <button class="watch-feature active" id="threeDButton" type="button">3D VIEW ON</button>
+      <button class="watch-feature" id="lumeButton" type="button">LUME ON</button>
+      <button class="watch-feature" id="gmtButton" type="button">GMT OFF</button>
+      <button class="watch-feature" id="chronoButton" type="button">START CHRONO</button>
+      <button class="watch-feature" id="chronoReset" type="button" aria-label="Reset chronograph">RESET</button>
+    </div>
+    <div class="complication-row"><span id="gmtReadout">LOCAL TIME</span><b id="chronoReadout">CHRONO 00:00.0</b></div>
+    <div class="fullscreen-actions"><button class="secondary" id="fullscreenCollection" type="button">ALL 29 DESIGNS</button><button class="secondary" id="fullscreenArcade" type="button">OFFLINE ARCADE</button><button class="primary" id="fullscreenDashboard" type="button">EA DASHBOARD</button></div>
   </section>
 
-  <section class="section">
-    <div class="section-head"><div><small>CURATED FOR YOU</small><h2>Watch gallery</h2></div><span class="pill">05 DESIGNS</span></div>
+  <section class="section" id="collection-page">
+    <div class="section-head"><div><small>CURATED FOR YOUR PHONE</small><h2>Watch gallery</h2></div><span class="pill">29 DESIGNS</span></div>
+    <p class="section-intro">Includes four independent Rolex-inspired face themes and all 20 original concept images supplied in your PDF.</p>
     <div class="gallery" id="gallery"></div>
+    <p class="brand-note">Rolex is a style reference only. These are independent digital concepts with no official brand connection.</p>
+  </section>
+
+  <section class="section arcade-section" id="arcade-page">
+    <button class="fullscreen-exit arcade-exit" id="arcadeExit" type="button">EXIT FULL SCREEN</button>
+    <div class="section-head"><div><small>NO INTERNET REQUIRED</small><h2>Offline target arcade</h2></div><span class="pill">ON DEVICE</span></div>
+    <p class="section-intro">A quick, non-violent arcade game. Tap a target or use the fire button. Your score is calculated by the phone's C++ game helper when available.</p>
+    <div class="arcade-frame">
+      <div class="arcade-hud"><span>SCORE <b id="gameScore">0000</b></span><span>WAVE <b id="gameWave">01</b></span><span>SHIELDS <b id="gameLives">03</b></span></div>
+      <canvas id="gameCanvas" width="960" height="540" aria-label="Offline arcade target game"></canvas>
+      <div class="arcade-controls"><button class="primary" id="gameStart" type="button">START</button><button class="secondary" id="gamePause" type="button" disabled>PAUSE</button><button class="secondary" id="gameReset" type="button">RESET</button><button class="fire-button" id="gameFire" type="button" aria-label="Fire">FIRE</button></div>
+      <div class="arcade-status" id="gameStatus" role="status">Tap START, then tap a glowing target to score.</div>
+    </div>
+    <button class="secondary full" id="returnWatch" type="button">RETURN TO WATCH</button>
   </section>
 
   <section class="section assistant">
     <div class="section-head"><div><small>YOUR PERSONAL TIMEKEEPER</small><h2>Smart assistant</h2></div><span class="orb">✦</span></div>
     <div class="assistant-card">
-      <div class="assistant-title"><div class="avatar">L</div><div><b>LUX Assistant</b><small>Voice • reminders • simulated calls</small></div><span class="online">READY</span></div>
-      <p id="assistantMessage">Good day. Set a reminder and I'll call you from inside LUXTIME.</p>
-      <div class="voice-actions">
-        <button class="primary" onclick="startVoice()">🎙 Speak to LUX</button>
-        <button class="secondary" onclick="sayHello()">Test voice</button>
-      </div>
+      <div class="assistant-title"><div class="avatar">L</div><div><b>LUX Assistant</b><small>Voice · reminders · local speech</small></div><span class="online">READY</span></div>
+      <p id="assistantMessage">Good day. Set a reminder and I'll alert you from LUXTIME.</p>
+      <div class="voice-actions"><button class="primary" onclick="startVoice()">🎙 Speak to LUX</button><button class="secondary" onclick="sayHello()">Test voice</button></div>
       <div class="heard" id="heard">Voice recognition result will appear here.</div>
     </div>
   </section>
 
   <section class="section">
-    <div class="section-head"><div><small>NEVER MISS A MOMENT</small><h2>Wake-up call</h2></div></div>
+    <div class="section-head"><div><small>NEVER MISS A MOMENT</small><h2>Phone reminder</h2></div></div>
     <div class="alarm-card">
-      <label for="alarmTime">Reminder time</label>
-      <input type="time" id="alarmTime" value="06:30">
-      <label for="alarmLabel">Reminder message</label>
-      <input type="text" id="alarmLabel" value="Your morning wake-up call" maxlength="70">
-      <button class="primary full" onclick="setAlarm()">Set simulated call reminder</button>
-      <small class="note">Your phone will show a LUXTIME reminder notification. Tap it to answer the simulated call. No SIM or phone network is used.</small>
+      <label for="alarmTime">Reminder time</label><input type="time" id="alarmTime" value="06:30">
+      <label for="alarmLabel">Reminder message</label><input type="text" id="alarmLabel" value="Your morning reminder" maxlength="70">
+      <button class="primary full" id="setAlarmButton" type="button">Set phone reminder</button>
+      <small class="note">The installed Android app schedules a local notification. The watch and arcade work without internet.</small>
     </div>
   </section>
-
-  <footer><div class="brand">LUX<span>TIME</span></div><small>AN EXPERIMENT IN TIME & DESIGN</small></footer>
+  <footer><div class="brand">LUX<span>TIME</span></div><small>ORIGINAL DIGITAL WATCH CONCEPTS</small></footer>
 </main>
 <script src="app.js"></script>
-</body></html>
+</body>
+</html>
