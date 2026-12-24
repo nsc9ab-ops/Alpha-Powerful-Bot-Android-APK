@@ -1,4 +1,4 @@
-const CACHE = 'alpha-powerful-bot-v4';
+const CACHE = 'alpha-powerful-bot-v5-aurex';
 const SHELL = ["/", "/style.css", "/app.js", "/manifest.webmanifest", "/icons/alpha-powerful-bot.svg", "/luxtime/index.html", "/luxtime/styles.css", "/luxtime/app.js"];
 
 self.addEventListener('install', (event) => {

@@ -187,7 +187,7 @@
     const data = await api('/api/state');
     localStorage.setItem('alpha-powerful-key', key);
     overlay.hidden = true;
-    $('connection-label').textContent = 'LOCAL · RESEARCH';
+    $('connection-label').textContent = 'OFFLINE · PAPER ONLY';
     render(data);
     await loadProfiles();
   }
